@@ -2,6 +2,12 @@ const mongoose = require('mongoose');
 
 const periodSchema = new mongoose.Schema(
   {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
     startDate: {
       type: Date,
       required: [true, 'Start date is required'],
@@ -47,7 +53,7 @@ const periodSchema = new mongoose.Schema(
   }
 );
 
-periodSchema.index({ startDate: -1 });
+periodSchema.index({ user: 1, startDate: -1 });
 
 periodSchema.pre('save', async function () {
   if (this.startDate && this.endDate) {

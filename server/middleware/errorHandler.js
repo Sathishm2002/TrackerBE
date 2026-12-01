@@ -16,6 +16,9 @@ const errorHandler = (err, req, res, next) => {
   } else if (err.name === 'CastError') {
     statusCode = 400;
     message = `Invalid ${err.path}: ${err.value}`;
+  } else if (err.code === 11000) {
+    statusCode = 409;
+    message = 'Duplicate value already exists';
   }
 
   res.status(statusCode).json({

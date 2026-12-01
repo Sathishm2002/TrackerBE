@@ -6,19 +6,20 @@ const {
   buildCalendarMonth,
 } = require('../utils/cycleCalculations');
 
-async function getOrCreateSettings() {
-  let settings = await CycleSettings.findOne();
+async function getOrCreateSettings(userId) {
+  let settings = await CycleSettings.findOne({ user: userId });
   if (!settings) {
-    settings = await CycleSettings.create({});
+    settings = await CycleSettings.create({ user: userId });
   }
   return settings;
 }
 
 // GET /api/periods/summary
 const getDashboardSummary = async (req, res) => {
+  const userId = req.user._id;
   const [periods, settings] = await Promise.all([
-    Period.find().sort({ startDate: -1 }),
-    getOrCreateSettings(),
+    Period.find({ user: userId }).sort({ startDate: -1 }),
+    getOrCreateSettings(userId),
   ]);
 
   const stats = computeCycleStats(periods, settings);
@@ -44,9 +45,10 @@ const getCalendarMonth = async (req, res) => {
     return res.status(400).json({ message: 'Invalid month parameter (expected 1-12)' });
   }
 
+  const userId = req.user._id;
   const [periods, settings] = await Promise.all([
-    Period.find().sort({ startDate: -1 }),
-    getOrCreateSettings(),
+    Period.find({ user: userId }).sort({ startDate: -1 }),
+    getOrCreateSettings(userId),
   ]);
 
   const calendar = buildCalendarMonth(periods, settings, year, month);
@@ -55,9 +57,10 @@ const getCalendarMonth = async (req, res) => {
 
 // GET /api/periods
 const getPeriods = async (req, res) => {
+  const userId = req.user._id;
   const [periods, settings] = await Promise.all([
-    Period.find().sort({ startDate: -1 }),
-    getOrCreateSettings(),
+    Period.find({ user: userId }).sort({ startDate: -1 }),
+    getOrCreateSettings(userId),
   ]);
 
   const enriched = attachCycleLengths(periods, settings.defaultPeriodLength);
@@ -66,7 +69,7 @@ const getPeriods = async (req, res) => {
 
 // GET /api/periods/:id
 const getPeriodById = async (req, res) => {
-  const period = await Period.findById(req.params.id);
+  const period = await Period.findOne({ _id: req.params.id, user: req.user._id });
   if (!period) {
     return res.status(404).json({ message: 'Period log not found' });
   }
@@ -82,6 +85,7 @@ const createPeriod = async (req, res) => {
   }
 
   const period = await Period.create({
+    user: req.user._id,
     startDate,
     endDate: endDate || undefined,
     periodLength,
@@ -96,7 +100,7 @@ const createPeriod = async (req, res) => {
 
 // PUT /api/periods/:id
 const updatePeriod = async (req, res) => {
-  const period = await Period.findById(req.params.id);
+  const period = await Period.findOne({ _id: req.params.id, user: req.user._id });
   if (!period) {
     return res.status(404).json({ message: 'Period log not found' });
   }
@@ -123,7 +127,7 @@ const updatePeriod = async (req, res) => {
 
 // DELETE /api/periods/:id
 const deletePeriod = async (req, res) => {
-  const period = await Period.findByIdAndDelete(req.params.id);
+  const period = await Period.findOneAndDelete({ _id: req.params.id, user: req.user._id });
   if (!period) {
     return res.status(404).json({ message: 'Period log not found' });
   }
@@ -140,4 +144,3 @@ module.exports = {
   updatePeriod,
   deletePeriod,
 };
-

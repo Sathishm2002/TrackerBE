@@ -2,9 +2,10 @@ const CycleSettings = require('../models/CycleSettings');
 
 // GET /api/settings
 const getSettings = async (req, res) => {
-  let settings = await CycleSettings.findOne();
+  const userId = req.user._id;
+  let settings = await CycleSettings.findOne({ user: userId });
   if (!settings) {
-    settings = await CycleSettings.create({});
+    settings = await CycleSettings.create({ user: userId });
   }
   res.json(settings);
 };
@@ -12,10 +13,11 @@ const getSettings = async (req, res) => {
 // PUT /api/settings
 const updateSettings = async (req, res) => {
   const { defaultCycleLength, defaultPeriodLength, lutealPhaseLength } = req.body;
+  const userId = req.user._id;
 
-  let settings = await CycleSettings.findOne();
+  let settings = await CycleSettings.findOne({ user: userId });
   if (!settings) {
-    settings = new CycleSettings();
+    settings = new CycleSettings({ user: userId });
   }
 
   if (defaultCycleLength !== undefined) settings.defaultCycleLength = defaultCycleLength;
@@ -30,4 +32,3 @@ module.exports = {
   getSettings,
   updateSettings,
 };
-
